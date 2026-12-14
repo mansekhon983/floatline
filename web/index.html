@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Floatline · ATM demand</title>
-<meta name="description" content="Replay ATM forecasts, compare models and test cash buffers on historical withdrawals.">
+<meta name="description" content="Explore ATM forecasts, compare models and test cash buffers across historical and simulated withdrawals.">
 <style>/*STYLE*/</style>
 </head>
 <body>
@@ -29,13 +29,20 @@
       <h1 id="title">Withdrawal forecasts</h1>
       <p id="dates"></p>
     </div>
-    <div class="segments" id="ranges" aria-label="Evaluation period" role="group">
-      <button data-days="28">4 weeks</button>
-      <button data-days="56">8 weeks</button>
-      <button data-days="182" aria-pressed="true">All 26 weeks</button>
+    <div class="filters">
+      <label id="datasetLabel" hidden>Dataset <select id="dataset" aria-label="Dataset"></select></label>
+      <div class="segments" id="ranges" aria-label="Evaluation period" role="group">
+        <button data-days="28">4 weeks</button>
+        <button data-days="56">8 weeks</button>
+        <button data-days="182" aria-pressed="true">All 26 weeks</button>
+      </div>
     </div>
   </div>
   <noscript>This report needs JavaScript enabled to draw charts from the embedded results.</noscript>
+  <details id="audit" class="card" hidden>
+    <summary id="auditHeadline"></summary>
+    <div id="auditBody"></div>
+  </details>
   <section id="review" aria-label="Forecast performance">
     <div id="kpis" class="card kpis"></div>
     <div class="columns">
@@ -63,6 +70,11 @@
     <section class="card matrix">
       <div class="row"><h2>Weekly error by location</h2><span class="key">Low <i></i> High</span></div>
       <div id="heatmap"></div>
+      <div id="pager" hidden>
+        <button data-step="-1" id="previous">← Previous</button>
+        <span id="slice" aria-live="polite"></span>
+        <button data-step="1" id="next">Next →</button>
+      </div>
       <p id="weekNote"></p>
       <div class="observation" id="shift"></div>
     </section>
@@ -107,7 +119,7 @@
       <h2>What to watch for</h2>
       <p>Records describe cash dispensed. A zero may reflect no withdrawals, a closure or an empty machine. There is no reliable label for unmet demand. Changes in spending or availability can break a weekly pattern.</p>
       <p>WAPE divides total absolute error by total withdrawals. It gives more weight to busier ATMs. Inspect each site as well as the pooled score. An 80% interval is a target, with no guarantee under changing demand.</p>
-      <p>All amounts use the source scale. M means millions of source units. The planner replays a simple policy on historical outcomes. It makes no estimate of profit or customer impact.</p>
+      <p>All amounts use the source scale. K means thousands and M means millions. The planner replays a policy on the selected observations. It makes no estimate of profit or customer impact.</p>
     </div>
   </section>
   <footer><span>Floatline &nbsp; / &nbsp; One-day forecasts</span><span id="foot"></span></footer>

@@ -14,8 +14,8 @@ import numpy as np
 URL = "https://raw.githubusercontent.com/af551515/Forecasting_ATM_Cash_Demand/main/DataSet.csv"
 TEHRAN_SHA = "2a5448a760b475a7996329f75c5d436cfd7d333baabec35fda523c2707b29102"
 SYNTHETIC_HASHES = {
-    "6cf231020c218c53c9987d49b309282d5228f38ac5cb958eb2465807fce30b20",
-    "ac761703c934bf8cbe41583b5920edad575c1a8f4d3ead55de62b85a278dd09e",
+    "6cf231020c218c53c9987d49b309282d5228f38ac5cb958eb2465807fce30b20": 12,
+    "ac761703c934bf8cbe41583b5920edad575c1a8f4d3ead55de62b85a278dd09e": 120,
 }
 
 

@@ -1,16 +1,15 @@
 "use strict";
 
 const el = id => document.getElementById(id);
-const run = JSON.parse(el("run").textContent);
-const {summary: meta, dates, actual, models, raw} = run;
-const sites = meta.sites;
-const network = sites.map((_, i) => i);
+const primary = JSON.parse(el("run").textContent);
+const studies = [primary, ...(primary.benchmarks || [])];
+const pageSize = 12;
+let run, meta, dates, actual, models, raw, sites, network, names, T, datasetKey;
+let firstSite = 0;
 const titles = {neural: "Quantile network", weekday: "8-week median", lag7: "Last week"};
 const sources = {tehran: "Tehran · Historical data", synthetic: "Synthetic benchmark", custom: "Custom panel"};
-const names = meta.source === "tehran" ? ["Residential", "Business", "Shopping"] : sites;
 const keys = Object.keys(titles);
-const T = dates.length;
-let model = "neural", page = "review", start = 0, site = 0, day = T - 1;
+let model = "neural", page = "review", start = 0, site = 0, day = 0;
 let adjusted = true;
 const percent = v => v == null ? "—" : (v * 100).toFixed(1) + "%";
 const compact = new Intl.NumberFormat("en-US", {
@@ -20,6 +19,53 @@ const amount = x => compact.format(x);
 const when = (s, year = true) => new Date(s + "T00:00:00Z").toLocaleDateString("en-US", {
   month:"short", day:"numeric", year:year ? "numeric" : undefined, timeZone:"UTC"
 });
+const number = n => n.toLocaleString("en-US");
+
+function selectStudy(index) {
+  run = studies[index];
+  ({summary:meta, dates, actual, models, raw} = run);
+  sites = meta.sites;
+  network = sites.map((_,i) => i);
+  names = meta.source === "tehran" ? ["Residential", "Business", "Shopping"] : sites;
+  datasetKey = meta.source === "synthetic" ? "synthetic" + sites.length : meta.source;
+
+  // Retain the chosen model, policy and week count. Reset date and location
+  // because they refer to a different experiment after a switch.
+  const weeksInDays = T === undefined ? dates.length : T - start;
+  T = dates.length;
+  start = Math.max(0, T - weeksInDays);
+  site = firstSite = 0;
+  day = T - 1;
+  el("dataset").value = String(index);
+  el("site").innerHTML = network.map(i =>
+    `<option value="${i}">${names[i] === sites[i] ? sites[i] : sites[i] + " · " + names[i]}</option>`
+  ).join("");
+  el("site").value = "0";
+  el("source").textContent = sources[meta.source] + "   /   ATM demand";
+  el("foot").textContent = sources[meta.source] + "   ·   " + meta.sha256.slice(0, 10);
+  showAudit();
+  refresh();
+}
+
+function showAudit() {
+  const audit = el("audit");
+  audit.hidden = !run.etl;
+  audit.open = false;
+  el("auditHeadline").textContent = "";
+  el("auditBody").innerHTML = "";
+  if (!run.etl) return;
+  const {audit:a, days, atms, etl_seconds, rows_per_second} = run.etl;
+  el("auditHeadline").textContent =
+    `${number(a.rows)} synthetic events → ${number(days * atms)} daily totals · View SQLite audit`;
+  const items = [["Accepted",a.accepted],["Invalid",a.invalid],["Duplicates",a.duplicates],["Conflicting rows",a.conflicts]];
+  el("auditBody").innerHTML = `<dl>${items.map(([label,value]) =>
+    `<div><dt>${label}</dt><dd>${number(value)}</dd></div>`).join("")}</dl>
+    <p>SQLite processed ${number(rows_per_second)} events per second in a local run lasting ${etl_seconds.toFixed(2)} seconds.
+    All ${number(days * atms)} totals matched the generator’s checksum. The audit covers the full ${days} days.
+    The forecast test covers the last ${T} days.</p>
+    <p>The generator simulates weekday patterns, paydays and demand shocks. These results measure performance on that simulation. Evaluate historical accuracy separately on the Tehran panel.</p>`;
+}
+
 function band(m, t, i, calibrated = adjusted) {
   const q = models[m][t][i];
   if (calibrated) return q;
@@ -130,7 +176,12 @@ function matrix() {
   const weeks = (T - start) / 7;
   const colors = ["#dcf0e9", "#a5ded0", "#69bdad", "#f8d38c", "#ee9b5e", "#db643c"];
   let html = `<div class="heat" style="--n:${weeks}">`;
-  for (const i of network) {
+  const end = Math.min(firstSite + pageSize, sites.length);
+  el("pager").hidden = sites.length <= pageSize;
+  el("previous").disabled = firstSite === 0;
+  el("next").disabled = end === sites.length;
+  el("slice").textContent = `ATMs ${firstSite + 1}–${end} of ${sites.length}`;
+  for (const i of network.slice(firstSite, end)) {
     html += `<button data-site="${i}">${names[i]}</button>`;
     for (let t = start; t < T; t += 7) {
       const w = scores(model, t, t+7, [i]).wape;
@@ -152,10 +203,10 @@ function allocations(m, t) {
     ? targets.map(x => x * run.budget[t] / total) : targets;
 }
 
-function plan(m, indices) {
+function plan(m, indices, daily = null) {
   let full = 0, total = 0, short = 0, unused = 0;
   for (let t = start; t < T; t++) {
-    const targets = allocations(m, t);
+    const targets = daily ? daily[t] : allocations(m, t);
     for (const i of indices) {
       const target = targets[i];
       const delta = target - actual[t][i];
@@ -171,7 +222,9 @@ function plan(m, indices) {
 
 function planner() {
   el("bufferLabel").textContent = el("buffer").value + "%";
-  const p = plan(model, network);
+  // Allocate once per day, sharing targets across the network and site rows.
+  const daily = dates.map((_,t) => t < start ? null : allocations(model, t));
+  const p = plan(model, network, daily);
   el("planStats").innerHTML =
     kpi("Fully covered", percent(p.rate), `${p.full} ATM-days covered`) +
     kpi("Set aside / day", amount(p.total), "All sites combined") +
@@ -179,12 +232,12 @@ function planner() {
     kpi("Unused / day", amount(p.unused), "Above observed amount");
   const row = s => `<td>${amount(s.total)}</td><td>${amount(s.short)}</td><td>${amount(s.unused)}</td>`;
   el("policyRows").innerHTML = keys.map(k => {
-    const s = plan(k, network);
+    const s = k === model ? p : plan(k, network);
     return `<tr class="${k===model?"active":""}"><td><button data-model="${k}" aria-pressed="${k===model}">${titles[k]}</button></td><td>${percent(s.rate)}</td>${row(s)}</tr>`;
   }).join("");
   el("locations").textContent = titles[model] + " by location";
   el("siteRows").innerHTML = network.map(i => {
-    const s = plan(model, [i]);
+    const s = plan(model, [i], daily);
     return `<tr><td>${names[i]}</td><td>${s.full} / ${T-start}</td>${row(s)}</tr>`;
   }).join("");
 }
@@ -238,17 +291,19 @@ function refresh() {
 
 function csv() {
   const planning = page === "planner";
-  const rows = [["date","atm","model","actual","lower","median","upper","calibrated"]];
+  const rows = [["dataset","date","atm","model","actual","lower","median","upper","calibrated"]];
   if (planning) rows[0].push("buffer_percent","fleet_cap","target","shortfall","unused");
-  for (let t = start; t < T; t++) for (const i of network) {
-    const q = band(model, t, i, planning || adjusted);
-    const row = [dates[t],sites[i],model,actual[t][i],...q,planning || adjusted];
-    if (planning) {
-      const pct = +el("buffer").value, target = allocations(model, t)[i];
-      const delta = target - actual[t][i];
-      row.push(pct, el("cap").checked ? run.budget[t] : "",target, Math.max(0,-delta),Math.max(0,delta));
+  for (let t = start; t < T; t++) {
+    const targets = planning ? allocations(model, t) : null;
+    for (const i of network) {
+      const q = band(model, t, i, planning || adjusted);
+      const row = [datasetKey,dates[t],sites[i],model,actual[t][i],...q,planning || adjusted];
+      if (planning) {
+        const target = targets[i], delta = target - actual[t][i];
+        row.push(+el("buffer").value, el("cap").checked ? run.budget[t] : "",target, Math.max(0,-delta),Math.max(0,delta));
+      }
+      rows.push(row);
     }
-    rows.push(row);
   }
   return rows.map(r => r.join(",")).join("\r\n") + "\r\n";
 }
@@ -256,7 +311,7 @@ function csv() {
 el("export").onclick = () => {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([csv()], {type:"text/csv;charset=utf-8"}));
-  link.download = `floatline-${meta.source}-${page}-${model}.csv`;
+  link.download = `floatline-${datasetKey}-${page}-${model}.csv`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
@@ -264,6 +319,11 @@ document.addEventListener("click", event => {
   const b = event.target.closest("button");
   if (!b || b.id === "export") return;
   const d = b.dataset;
+  if (d.step) {
+    firstSite += Number(d.step) * pageSize;
+    matrix();
+    return;
+  }
   if (d.page) page = d.page;
   if (d.days) start = T - Number(d.days);
   if (d.model) model = d.model;
@@ -295,9 +355,16 @@ el("chart").onkeydown = event => {
 el("adjust").onchange = event => { adjusted = event.target.checked; review(); };
 el("buffer").oninput = planner;
 el("cap").onchange = planner;
-el("site").onchange = event => {site = +event.target.value; plot();};
+el("site").onchange = event => {
+  site = +event.target.value;
+  firstSite = Math.floor(site / pageSize) * pageSize;
+  plot();
+  matrix();
+};
 window.addEventListener("resize", () => { if (page === "review") plot(); });
-el("site").innerHTML = network.map(i => `<option value="${i}">${names[i] === sites[i] ? sites[i] : sites[i] + " · " + names[i]}</option>`).join("");
-el("source").textContent = sources[meta.source] + "   /   ATM demand";
-el("foot").textContent = sources[meta.source] + "   ·   " + meta.sha256.slice(0, 10);
-refresh();
+el("datasetLabel").hidden = studies.length === 1;
+el("dataset").innerHTML = studies.map(({summary:s},i) =>
+  `<option value="${i}">${s.source === "tehran" ? "Historical" : "Synthetic"} · ${s.sites.length} ATMs</option>`
+).join("");
+el("dataset").onchange = event => selectStudy(+event.target.value);
+selectStudy(0);

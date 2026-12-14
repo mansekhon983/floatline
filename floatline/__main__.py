@@ -24,6 +24,7 @@ def main():
         return
 
     summary, data = backtest(panel, args.out)
+    write_json(args.out / "replay.json", data)
     render(data, args.out / "index.html")
     write_json(args.out / "next.json", forecast(panel, args.out))
     with (args.out / "predictions.csv").open("w", newline="") as f:

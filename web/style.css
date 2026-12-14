@@ -123,3 +123,22 @@ footer{font-size:12px;padding:5px 0 28px;flex-wrap:wrap}
 .switch input{flex-shrink:0}
 .observation{padding:11px 14px;border-radius:8px;background:#f0f7f5;color:#335b5b;margin-top:15px;font-size:14px}
 .observation b{color:var(--teal)}
+.filters{display:grid;justify-items:end;gap:11px}
+#datasetLabel,#pager{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;font-weight:600}
+#dataset{background:white;color:var(--ink);min-width:220px;padding:8px 11px}
+#audit{padding:14px 21px;background:#ebf5f2;border-color:#c9e3dc}
+#audit summary{cursor:pointer;font-weight:600;font-size:14px;color:#0a6657}
+#auditBody p{margin-top:12px}
+#auditBody dl{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 0}
+#auditBody dt{font-size:12px;color:var(--muted)}
+#auditBody dd{margin:0;font-weight:bold;font-size:18px}
+#pager{justify-content:flex-end;margin:10px 0 14px}
+#pager button{color:var(--teal);padding:5px 9px;border-radius:6px;border:1px solid var(--line)}
+#pager button:disabled{color:#76888e;cursor:default;opacity:.7}
+@media(max-width:740px){
+ .filters{justify-items:stretch}
+ #datasetLabel{justify-content:space-between}
+ #dataset{min-width:0;flex:1}
+ #auditBody dl{grid-template-columns:repeat(2,1fr)}
+ #pager{justify-content:space-between;gap:4px;font-size:12px}
+}

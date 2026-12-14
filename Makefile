@@ -2,9 +2,9 @@ PYTHON ?= python3
 CXX ?= c++
 -include .local.mk
 
-.PHONY: help run predict test native bench synthetic scale120
+.PHONY: help run predict test native bench synthetic scale120 portfolio
 help:
-	@echo 'Run make run, predict, test, bench, synthetic or scale120. See README.md.'
+	@echo 'Run make run, predict, test, bench, synthetic, scale120 or portfolio. See README.md.'
 
 run:
 	$(PYTHON) scripts/fetch.py
@@ -31,3 +31,7 @@ synthetic:
 scale120:
 	$(PYTHON) -m floatline.etl benchmark --work-dir build/scale120 --atms 120
 	$(PYTHON) -m floatline run build/scale120/daily.csv --out build/synthetic120
+
+portfolio: run synthetic scale120
+	$(PYTHON) -m floatline.portfolio --build build --out build/portfolio
+	$(PYTHON) scripts/figure.py build/portfolio/index.html build/portfolio/figure.svg
