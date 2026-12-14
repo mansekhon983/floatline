@@ -53,11 +53,50 @@ During the final four weeks the model overpredicted by 12.27M per ATM-day on ave
 
 Full-period WAPE ranged from 22.08% at the residential machine to 34.91% at the business machine. Three locations cannot establish geographic generalization. This is an evaluation by location, with no protected-class attributes or basis for demographic fairness claims.
 
+## A boosted baseline on the same inputs
+
+A network result means little without a strong tabular baseline. [gbm.py](../floatline/gbm.py) fits scikit-learn's `HistGradientBoostingRegressor` with pinball loss, one booster per quantile, on the network's exact 28 normalized inputs and training days. Its round count is chosen on the network's time-ordered validation window, with no internal random hold-out. Quantiles are sorted to stay ordered, then rescaled and calibrated like every other model.
+
+| Dataset | Network WAPE | Boosting WAPE | Boosting minus network, 95% block bootstrap |
+| --- | ---: | ---: | --- |
+| Tehran, 3 ATMs | 27.19% | 26.60% | 0.58 points better (−0.28 to 1.78) |
+| NN5, 111 ATMs | 18.12% | 16.98% | 1.14 points better (−0.05 to 3.12) |
+| Synthetic, 12 ATMs | 13.70% | 12.51% | 1.20 points better (0.74 to 1.72) |
+| Synthetic, 120 ATMs | 12.50% | 12.29% | 0.21 points better (−0.05 to 0.43) |
+
+Boosting was never worse, and it was clearly better on one simulated panel. On the historical panels the intervals include zero. The defensible conclusion is that the shared features and quantile training produce the gain over seasonal baselines, and on this data the learner matters little. The network keeps two practical advantages: one set of 1,507 parameters for all quantiles, and a saved checkpoint that replays tomorrow's forecast exactly.
+
+## Monitoring
+
+[monitor.py](../floatline/monitor.py) runs a two-sided CUSUM (k = 0.5, h = 5) on the network-wide signed relative error of the median. Mean and spread come from the 112 calibration days only, and each day enters after its withdrawals are known. The statistic resets after an alarm.
+
+- **Tehran.** First test alarm on Jan 6, 2020 (over-forecast). It fired again from **Feb 25, 2020**, four days into the drop described above, and repeatedly through Mar 13. There was one alarm in calibration (Sep 9, 2019).
+- **NN5.** Alarms on Dec 23, 24 and 26, 1997, around Christmas, and on Apr 25, 1998. One calibration alarm (Oct 18, 1997). No model has holiday inputs.
+
+An alarm is a prompt for review, not a retraining trigger. The alarm rate outside known shifts is about one per 100–130 days on these panels.
+
+## What the network relies on
+
+Each group of inputs is shuffled together across test ATM-days, ten times, with the rest left intact. The table reports the mean increase in network WAPE.
+
+| Input group | Tehran | NN5 |
+| --- | ---: | ---: |
+| Same-weekday medians, mean and spread | +23.03 | +18.41 |
+| Lags of 1–28 days | +3.31 | +1.27 |
+| Calendar (weekday, day of month) | +2.11 | +2.06 |
+| Trailing means 3–56 days | +1.56 | +0.57 |
+| Yesterday's surprise (own and network) | +0.80 | +3.25 |
+| Zero share and overall volatility | +0.57 | +0.01 |
+
+The large first row is expected: the network adjusts the same-weekday median, so shuffling that input moves the base forecast itself. Shuffling breaks correlations between groups, so treat these numbers as reliance, not causal effect.
+
 ## Policy replay
 
 Each morning, start from the median and add a configurable fraction of the gap to the calibrated upper endpoint. An optional fleet cap is the previous 28 days’ mean total withdrawal. If a day’s proposed allocation exceeds it, scale each machine by the same factor. The cap is common to models, though actual spending can differ. No future balance or realized withdrawal enters the allocation.
 
 For a target `a` and recorded withdrawal `y`, shortfall is `max(y−a, 0)` and unused cash is `max(a−y, 0)`. Sum over ATMs before averaging by day. A day is fully covered for an ATM if `a ≥ y`. At a 50% buffer the neural policy covered 80.77% of historical ATM-days. Enabling the common cap reduced coverage to 58.61% and reduced daily unused cash from 52.77M to 28.46M across the three sites.
+
+The planner also accepts a shortfall-to-idle cost ratio `r`. It reports cost per day as `r × shortfall + unused`, in idle-unit equivalents, along with the critical ratio `r / (r + 1)`. That ratio is the newsvendor service level at which one more unit stops paying for itself. Because the bands stop at P90, ratios above 9 cannot be met exactly. A buffer sweep reports the lowest-cost buffer on the selected weeks. It is in-sample, so pick a buffer on earlier weeks and judge it on later ones. A rule-of-thumb row (each ATM's trailing 28-day mean plus 30%) shows what happens without a forecast.
 
 These are retrospective scenarios with a daily reset. Recorded withdrawals may already be limited by cash on hand. No balances, denominations, delivery routes, failed transactions or service costs are recorded. The replay cannot identify actual stockouts, dollar savings or an optimal refill schedule. The original data owner would need to supply those fields and validate the policy prospectively.
 

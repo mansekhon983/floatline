@@ -133,9 +133,9 @@ def check(browser, path, width):
     if len(runs) > 1:
         assert picker.is_visible()
         assert [dataset_id(summary) for summary, _ in runs] == [
-            "tehran", "synthetic12", "synthetic120"
+            "tehran", "nn5", "synthetic12", "synthetic120"
         ]
-        assert all(etl for _, etl in runs[1:])
+        assert [bool(etl) for _, etl in runs] == [False, False, True, True]
         assert picker.input_value() == "0"
     else:
         assert picker.is_hidden()

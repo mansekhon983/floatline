@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .data import SYNTHETIC_HASHES, TEHRAN_SHA
+from .data import NN5_SHA, SYNTHETIC_HASHES, TEHRAN_SHA
 from .evaluation import CALIBRATION, TEST
 from .pipeline import render, write_json
 
@@ -22,14 +22,20 @@ def _check_etl(report: dict, atms: int) -> None:
         raise ValueError(f"Unexpected provenance or audit counts for {atms} synthetic ATMs")
 
 
-def _read_run(path: Path, report: dict | None = None) -> dict:
+def _read_run(path: Path, report: dict | None = None, source: str = "tehran") -> dict:
     data = json.loads(path.read_text(encoding="utf-8"))
-    if report is None:
-        source, digest = "tehran", TEHRAN_SHA
+    if report is not None:
+        source = "synthetic"
+    if source == "tehran":
+        digest = TEHRAN_SHA
         sites = ["ATM1", "ATM2", "ATM3"]
         first, days = date(2017, 3, 21), 1095
+    elif source == "nn5":
+        digest = NN5_SHA
+        sites = [f"NN5-{i:03d}" for i in range(1, 112)]
+        first, days = date(1996, 3, 18), 791
     else:
-        source, digest = "synthetic", report["daily_sha256"]
+        digest = report["daily_sha256"]
         n = report["atms"]
         sites = [f"A{i:0{len(str(n))}d}" for i in range(1, n + 1)]
         first, days = date(2022, 1, 1), report["days"]
@@ -64,6 +70,10 @@ def publish(build: Path, out: Path) -> None:
     primary = _read_run(build / "tehran" / "replay.json")
     primary["benchmarks"] = []
     results = {"historical": primary["summary"]}
+    nn5 = _read_run(build / "nn5" / "replay.json", source="nn5")
+    nn5["observed_only"] = json.loads((build / "nn5" / "observed_only.json").read_text(encoding="utf-8"))
+    primary["benchmarks"].append(nn5)
+    results["nn5"] = dict(nn5["summary"], observed_only=nn5["observed_only"])
     for atms, suffix in ((12, ""), (120, "120")):
         path = build / f"scale{suffix}" / "report.json"
         report = json.loads(path.read_text(encoding="utf-8"))

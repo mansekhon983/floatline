@@ -40,6 +40,7 @@ test = { cmd = "make test", depends-on = ["native"] }
 benchmark = "make bench"
 synthetic = "make synthetic"
 scale120 = "make scale120"
+nn5 = { cmd = "make nn5", description = "import the NN5 panel (111 UK ATMs) and run the full experiment" }
 portfolio = "make portfolio"
 
 # Spark 3.5.8 supports Python up to 3.11, so this environment has its own interpreter

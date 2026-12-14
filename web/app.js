@@ -7,7 +7,7 @@ const pageSize = 12;
 let run, meta, dates, actual, models, raw, sites, network, names, T, datasetKey;
 let firstSite = 0;
 const titles = {neural: "Quantile network", gbm: "Gradient boosting", weekday: "8-week median", lag7: "Last week"};
-const sources = {tehran: "Tehran · Historical data", synthetic: "Synthetic benchmark", custom: "Custom panel"};
+const sources = {tehran: "Tehran · Historical data", nn5: "NN5 · UK ATMs, 1996–98", synthetic: "Synthetic benchmark", custom: "Custom panel"};
 const keys = Object.keys(titles);
 let model = "neural", page = "review", start = 0, site = 0, day = 0;
 let adjusted = true;
@@ -273,7 +273,9 @@ function method() {
   const colors = ["#153844", "#457780", "#67c4ae", "#f3aa67"];
   const source = meta.source === "tehran"
     ? 'The <a href="https://doi.org/10.1007/s42979-021-01000-0">published study</a> describes three Tehran locations. The <a href="https://github.com/af551515/Forecasting_ATM_Cash_Demand">source CSV</a> reports daily totals. We dropped the mean column and kept zero observations.'
-    : meta.source === "synthetic"
+    : meta.source === "nn5"
+      ? `The <a href="https://doi.org/10.5281/zenodo.4656110">NN5 competition panel</a> (Crone, 2008; Monash archive, CC BY 4.0) records daily withdrawals at 111 UK cash machines. ${run.observed_only ? `${number(run.observed_only.excluded_site_days)} test ATM-days were missing upstream and were filled from earlier same-weekday values only. Scoring only observed days gives network WAPE ${percent(run.observed_only.models.neural.wape)} and gradient boosting ${percent(run.observed_only.models.gbm.wape)}.` : ""}`
+      : meta.source === "synthetic"
       ? "These withdrawals are simulated. A deterministic event generator includes rejected, duplicated and conflicting records. The pipeline aggregates accepted events into daily totals."
       : "This report uses a custom daily panel. Check the source files for context.";
   el("study").innerHTML = `<h2>From observations to forecasts</h2>
@@ -392,7 +394,7 @@ el("site").onchange = event => {
 window.addEventListener("resize", () => { if (page === "review") plot(); });
 el("datasetLabel").hidden = studies.length === 1;
 el("dataset").innerHTML = studies.map(({summary:s},i) =>
-  `<option value="${i}">${s.source === "tehran" ? "Historical" : "Synthetic"} · ${s.sites.length} ATMs</option>`
+  `<option value="${i}">${{tehran: "Historical · 3 ATMs (Tehran)", nn5: "Historical · 111 ATMs (NN5, UK)"}[s.source] || `Synthetic · ${s.sites.length} ATMs`}</option>`
 ).join("");
 el("dataset").onchange = event => selectStudy(+event.target.value);
 selectStudy(0);

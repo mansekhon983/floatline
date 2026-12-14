@@ -4,7 +4,7 @@ import unittest
 from datetime import date, timedelta
 from pathlib import Path
 
-from floatline.data import SYNTHETIC_HASHES, TEHRAN_SHA
+from floatline.data import NN5_SHA, SYNTHETIC_HASHES, TEHRAN_SHA
 from floatline.evaluation import CALIBRATION, TEST
 from floatline.portfolio import publish
 
@@ -31,6 +31,11 @@ class PortfolioTest(unittest.TestCase):
         self.historical = replay(["ATM1", "ATM2", "ATM3"], "tehran", TEHRAN_SHA,
                                  date(2017, 3, 21), date(2020, 3, 19))
         self.save("tehran/replay.json", self.historical)
+        self.nn5 = replay([f"NN5-{i:03d}" for i in range(1, 112)], "nn5", NN5_SHA,
+                          date(1996, 3, 18), date(1998, 5, 17))
+        self.save("nn5/replay.json", self.nn5)
+        self.observed = {"excluded_site_days": 1, "scored_site_days": 2, "models": {}}
+        self.save("nn5/observed_only.json", self.observed)
         self.reports = []
         for n, suffix, audit in [(12, "", [1576370, 1545932, 8936, 15306, 6196]),
                                  (120, "120", [15611444, 15310001, 88497, 151584, 61362])]:
@@ -55,6 +60,9 @@ class PortfolioTest(unittest.TestCase):
         results = json.loads((self.out / "results.json").read_text())
         studies = data.pop("benchmarks")
         self.assertEqual(data, self.historical)
+        real = studies.pop(0)
+        self.assertEqual(real, dict(self.nn5, observed_only=self.observed))
+        self.assertEqual(results["nn5"], dict(self.nn5["summary"], observed_only=self.observed))
         self.assertEqual(results["historical"], self.historical["summary"])
         self.assertEqual([study["etl"] for study in studies], self.reports)
         for study, key in zip(studies, ["synthetic12", "synthetic120"]):
