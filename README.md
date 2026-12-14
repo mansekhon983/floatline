@@ -2,9 +2,9 @@
 
 **How much cash should an ATM have tomorrow, and how often will that amount fall short?** Floatline forecasts withdrawals one day ahead, then prices the consequences of different cash buffers. On two public datasets (3 Tehran ATMs and the 111-ATM NN5 competition panel), quantile models built on the same 28 history features cut weighted error by 3–6 points against the strongest seasonal baseline. A gradient-boosted model and a PyTorch network were statistically tied, so the gain comes from the features and quantile training rather than the network. A separate SQL benchmark processed **15.6 million simulated events**. Everything runs in one offline dashboard.
 
-**[Open the combined demo](demo/index.html)** · [Recorded metrics](demo/results.json) · [Evaluation design](docs/evaluation.md)
+**[Open the live demo](https://mansekhon983.github.io/floatline/demo/)** · [Recorded metrics](demo/results.json) · [Evaluation design](docs/evaluation.md)
 
-Download the HTML file and open it in a browser. On GitHub, use **Download raw file**. The report includes its data and needs no server or packages. The **Dataset** menu switches between two historical panels (3 Tehran ATMs, 111 UK ATMs) and two simulated networks of 12 and 120 ATMs. Each has separate training, calibration, testing and CSV exports.
+The demo is a single self-contained HTML file ([source](demo/index.html)) with its data embedded, so it needs no server. To run it offline, download the file and open it in a browser. The **Dataset** menu switches between two historical panels (3 Tehran ATMs, 111 UK ATMs) and two simulated networks of 12 and 120 ATMs. Each has separate training, calibration, testing and CSV exports.
 
 ![A residential ATM's forecasts and observed withdrawals over 26 weeks, with network WAPE of 27.19%, 26.60%, 32.12% and 37.33% for the network, gradient boosting, median and weekly models](demo/figure.svg)
 
