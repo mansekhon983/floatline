@@ -1,6 +1,5 @@
 PYTHON ?= python3
 CXX ?= c++
--include .local.mk
 
 .PHONY: help run predict test native bench synthetic scale120 portfolio
 help:

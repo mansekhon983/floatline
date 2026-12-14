@@ -59,4 +59,4 @@ The checkpoint stores a format version, site count and model weights. Loading us
 
 `predict_next(..., days=113)` returns 112 historical one-day forecasts followed by tomorrow’s forecast. This requires 168 observed days. Fit an interval correction on the historical rows only, with targets after the training cutoff. The function returns raw predictions and leaves calibration to the caller. With `days=1`, it returns one row per ATM with P10, P50 and P90.
 
-Run `python -m unittest discover -s tests -p test_neural.py -v` to check checkpoint replay, inactive ATMs, ordering, deterministic fitting and time boundaries. The tests inject a future shock and verify every forecast through the shock date remains unchanged.
+Run `pixi run python -m unittest discover -s tests -p test_neural.py -v` to check checkpoint replay, inactive ATMs, ordering, deterministic fitting and time boundaries. The tests inject a future shock and verify every forecast through the shock date remains unchanged.

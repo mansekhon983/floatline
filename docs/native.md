@@ -8,7 +8,7 @@ Run from the repository root with NumPy installed. A C++17 compiler is needed on
 
 ```bash
 c++ -std=c++17 -O3 -fPIC -shared native/seasonal.cpp -o native/libseasonal.so
-python -m unittest discover -s tests -p test_seasonal.py -v
+pixi run python -m unittest discover -s tests -p test_seasonal.py -v
 python scripts/bench_native.py
 ```
 

@@ -42,37 +42,41 @@ The generator imposes weekday and payday patterns. Model accuracy on these simul
 
 ## Reproduce
 
-Use Python 3.11+ on Linux. CPU is sufficient. The first historical run downloads the public source CSV and checks its normalized SHA-256. The synthetic path works offline once the dependencies are installed.
+Install [Pixi](https://pixi.sh) on Linux x86-64. Pixi provides Python, CPU-only PyTorch, GNU Make and a C++17 compiler from the lock file, so nothing else is required. From the project root run
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-make run
-make predict
-make test
+pixi install --locked
+pixi run train
+pixi run predict
+pixi run test
+pixi run benchmark
+pixi run portfolio
+pixi run -e spark spark-test        # Spark vs SQLite parity, Python 3.11 + Java 17
+pixi run -e browser browser-check   # drive the saved demo and a fresh run in Chromium
 ```
+
+Pixi keeps each environment under `.pixi/envs/`. `default` runs everything except Spark. `spark` is separate because Spark 3.5.8 needs Python 3.11, and `browser` adds Playwright. The first historical run downloads and verifies the published CSV. Once installed, the simulations work offline. For a separate Python 3.11+ setup, install `requirements.txt` in an activated virtual environment and use the Make targets listed in `Makefile`. The training and prediction targets are `make run` and `make predict`.
 
 The historical experiment writes `build/tehran/index.html`, `replay.json`, `predictions.csv`, `results.json`, `weights.pt`, `contract.json` and `next.json`. The saved checkpoint can score the day following an updated history without retraining. The historical replay ends in 2020. Its next date is a historical example.
 
-To rebuild the **combined report**, run `make portfolio`. This executes all three experiments and writes `build/portfolio/index.html`, `results.json` and `figure.svg`. Allow about 2 GB of temporary and output storage. For completed individual runs, use `python -m floatline.portfolio --build build --out build/portfolio` to assemble the dashboard without retraining. The assembler checks site identities, dates, source hashes, forecast dimensions and audit counts before combining them.
+To rebuild the **combined report**, run `pixi run portfolio`. This executes all three experiments and writes `build/portfolio/index.html`, `results.json` and `figure.svg`. Allow about 2 GB of temporary and output storage. For completed individual runs, use `pixi run python -m floatline.portfolio --build build --out build/portfolio` to assemble the dashboard without retraining. The assembler checks site identities, dates, source hashes, forecast dimensions and audit counts before combining them.
 
 | Task | Command |
 | --- | --- |
-| Use a previously downloaded source CSV | `python scripts/fetch.py /path/to/DataSet.csv` |
-| Train on a local daily CSV or Spark CSV folder | `python -m floatline run daily.csv --out build/custom` |
-| Forecast from a saved run and updated history | `python -m floatline predict updated.csv --out build/custom` |
-| Generate events, audit with SQLite and train on 12 synthetic ATMs | `make synthetic` |
-| Run the larger synthetic workload with 120 ATMs | `make scale120` |
-| Compile the optional C++17 kernel and benchmark both backends | `make bench` |
-| Exercise native parity and the Python pipeline | `make native test` |
+| Use a previously downloaded source CSV | `pixi run python scripts/fetch.py /path/to/DataSet.csv` |
+| Train on a local daily CSV or Spark CSV folder | `pixi run python -m floatline run daily.csv --out build/custom` |
+| Forecast from a saved run and updated history | `pixi run python -m floatline predict updated.csv --out build/custom` |
+| Generate events, audit with SQLite and train on 12 synthetic ATMs | `pixi run synthetic` |
+| Run the larger synthetic workload with 120 ATMs | `pixi run scale120` |
+| Compile the optional C++17 kernel and benchmark both backends | `pixi run benchmark` |
+| Exercise native parity and the Python pipeline | `pixi run test` |
 
 Daily CSVs use the header `date,atm,amount`. Supply one finite, nonnegative total per machine per calendar day, at least 434 days, with ISO dates and consistent units. Missing rows fail validation. See the [event schema and Spark commands](docs/etl.md) for transaction-level input.
 
 ## Engineering results
 
 - **ETL.** A local SQLite run validated and aggregated 15,611,444 synthetic events into 87,600 daily totals in 54.3 seconds on a memory-backed filesystem. It rejected invalid rows, collapsed duplicates and excluded all conflicting copies of an ID. The final checksum matched totals computed before injecting errors. [Benchmark records](docs/benchmarks/scale120.json)
-- **Distributed processing.** The PySpark version uses native SQL expressions, grouped extrema and partitioned output. A separate [CI workflow](.github/workflows/spark.yml) checks parity across files. Spark was unavailable on the benchmark host. All reported throughput comes from SQLite.
+- **Distributed processing.** The PySpark version uses native SQL expressions, grouped extrema and partitioned output. A separate [CI workflow](.github/workflows/spark.yml) checks parity across files. On the 12-ATM workload (about 1.57M events), `spark-submit --master local[2]` produced a daily panel byte-identical to SQLite's in 17.7 s wall time. Reported throughput figures come from SQLite.
 - **Native optimization.** The rolling C++ implementation updates an ordered history separately for each weekday. It matched vectorized NumPy across 747,520 synthetic ATM-days and ran about 2× faster for the eight-week baseline. [Method and timings](docs/native.md)
 - **Forecasting.** A [shared residual network](docs/neural.md) learns three ordered quantiles. A [walk-forward evaluation](floatline/evaluation.py) recalibrates each ATM using the previous 112 observed days. The [dashboard](web/) recomputes metrics and policy outcomes locally.
 

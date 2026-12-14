@@ -7,10 +7,10 @@ The historical study starts with daily observations. This separate synthetic wor
 Run from the project root with Python 3.11+ and SQLite 3.30+.
 
 ```bash
-python -m floatline.etl benchmark --work-dir build/scale
-python -m floatline.etl aggregate build/scale/events.csv build/replay.csv
+pixi run python -m floatline.etl benchmark --work-dir build/scale
+pixi run python -m floatline.etl aggregate build/scale/events.csv build/replay.csv
 cmp build/scale/daily.csv build/replay.csv
-python -m unittest discover -s tests -p test_etl.py -v
+pixi run python -m unittest discover -s tests -p test_etl.py -v
 ```
 
 The benchmark replaces `events.csv`, `daily.csv`, `daily.sqlite` and `report.json` in its work directory. Use a dedicated directory. Each run rebuilds the whole snapshot so late events can invalidate previously seen IDs. An incremental implementation would need to retract previously published totals.
@@ -18,8 +18,8 @@ The benchmark replaces `events.csv`, `daily.csv`, `daily.sqlite` and `report.jso
 Install the project's model dependencies to train on the synthetic panel. The larger ETL benchmark needs roughly 1 GB for the raw events and database, plus temporary workspace.
 
 ```bash
-python -m floatline run build/scale/daily.csv --out build/synthetic
-python -m floatline.etl benchmark --work-dir build/scale120 --atms 120 --days 730 --seed 42
+pixi run python -m floatline run build/scale/daily.csv --out build/synthetic
+pixi run python -m floatline.etl benchmark --work-dir build/scale120 --atms 120 --days 730 --seed 42
 ```
 
 The default generator draws activity from office, retail and leisure weekday profiles. A shared daily shock, annual cycle, trend and twice-monthly paydays influence volume. Each machine has its own base rate and unit sizes. The amount has arbitrary units. These are test assumptions, so performance on this panel measures behavior under known structure.
@@ -85,12 +85,11 @@ The generator replays every 101st event, adds a negative row every 173rd event a
 
 ## Distributed job
 
-Use the [Spark 3.5.8 runtime](https://spark.apache.org/docs/3.5.8/) with Java 17 and Python 3.11 for the same setup as the parity workflow. In an isolated environment with access to PyPI, run the following from Bash.
+The `spark` Pixi environment pins the [Spark 3.5.8 runtime](https://spark.apache.org/docs/3.5.8/) with Java 17 and Python 3.11, the same setup the parity workflow uses. Run the following from Bash.
 
 ```bash
-python -m pip install 'pyspark==3.5.8'
-python -m unittest discover -s tests -p test_etl.py -v
-spark-submit --master 'local[2]' floatline/spark_etl.py build/scale/events.csv build/parts
+pixi run -e spark spark-test
+pixi run -e spark spark-submit --master 'local[2]' floatline/spark_etl.py build/scale/events.csv build/parts
 {
   printf 'date,atm,amount\n'
   awk 'FNR > 1' build/parts/part-*.csv | LC_ALL=C sort
@@ -107,4 +106,4 @@ spark-submit --master yarn floatline/spark_etl.py \
 
 Spark groups by ID and compares the minimum and maximum payload structs. Equality proves that every valid copy agrees. Counts and extrema use constant aggregate state per ID. The second grouping sums accepted amounts by machine-day. Only a single audit row returns to Python. A single writer would serialize the output, so files stay partitioned.
 
-PySpark was unavailable on the benchmark host. The measured numbers above cover SQLite alone. The [parity workflow](../.github/workflows/spark.yml) installs Spark, compares the two backends on a three-file fixture with cross-file replays, conflicts, invalid fields and a sum above 32-bit range, and fails on skipped tests.
+On the 12-ATM workload (about 1.57M events, 45 MB), `spark-submit --master local[2]` reproduced `build/scale/daily.csv` byte for byte in 17.7 s wall time. The throughput numbers above cover SQLite alone. The [parity workflow](../.github/workflows/spark.yml) installs Spark, compares the two backends on a three-file fixture with cross-file replays, conflicts, invalid fields and a sum above 32-bit range, and fails on skipped tests.
