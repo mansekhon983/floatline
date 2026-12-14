@@ -77,6 +77,16 @@ def check_planner(page, summary):
     assert page.locator("#siteRows tr").count() == len(summary["sites"])
     assert page.evaluate("""run.budget.every((v,t) =>
         allocations(model,t).reduce((a,b)=>a+b,0) <= v+0.001)""")
+    # One row per forecast plus the rule-of-thumb incumbent; costs follow the ratio.
+    assert page.locator("#policyRows tr").count() == 5
+    assert page.locator("#policyRows tr.rule").count() == 1
+    cheap = page.evaluate("plan(model, network).cost")
+    page.locator("#ratio").fill("50")
+    page.locator("#ratio").dispatch_event("input")
+    assert page.evaluate("plan(model, network).cost") >= cheap
+    assert "98.0%" in page.locator("#ratioNote").text_content()
+    page.locator("#ratio").fill("9")
+    page.locator("#ratio").dispatch_event("input")
     with page.expect_download() as download:
         page.locator("#export").click()
     with download.value.path().open() as handle:

@@ -92,7 +92,7 @@ td button{color:var(--teal);text-decoration:underline;text-underline-offset:3px}
 footer{font-size:12px;padding:5px 0 28px;flex-wrap:wrap}
 @media(max-width:980px){
  .columns{grid-template-columns:1fr;gap:0}
- #choices{grid-template-columns:repeat(3,1fr)}
+ #choices{grid-template-columns:repeat(2,1fr)}
  .kpis>div{padding:0 15px}
  .mast{gap:30px}
 }
@@ -141,4 +141,15 @@ footer{font-size:12px;padding:5px 0 28px;flex-wrap:wrap}
  #dataset{min-width:0;flex:1}
  #auditBody dl{grid-template-columns:repeat(2,1fr)}
  #pager{justify-content:space-between;gap:4px;font-size:12px}
+}
+#ratio{width:4.5em;margin:0 .25em}
+#ratioNote{display:block;color:#536b73;margin-top:4px}
+.rule td{color:#536b73;font-style:italic}
+.controls .switch input{width:36px;margin:0}
+#planStats{grid-template-columns:repeat(3,1fr);row-gap:18px}
+#planStats>div:nth-child(3n+1){border:0}
+@media(max-width:740px){
+ #planStats{grid-template-columns:1fr 1fr}
+ #planStats>div{border-left:1px solid var(--line)}
+ #planStats>div:nth-child(odd){border:0}
 }

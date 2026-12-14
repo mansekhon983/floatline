@@ -89,6 +89,8 @@
         <label for="buffer">Buffer <output id="bufferLabel" for="buffer"></output></label>
         <input id="buffer" type="range" min="0" max="100" step="5" value="50">
         <div class="row"><small>Median</small><small>Upper bound</small></div>
+        <label for="ratio">A short unit costs <input id="ratio" type="number" min="1" max="100" step="1" value="9" inputmode="numeric"> × an idle unit</label>
+        <small id="ratioNote"></small>
         <div class="switch cap"><label for="cap">Cap daily cash at the prior 28-day average</label>
           <input type="checkbox" role="switch" id="cap">
         </div>
@@ -99,14 +101,14 @@
       <h2>Trade-offs across models</h2>
       <p>Each row uses the same buffer percentage and calibrated intervals. Select a model to inspect its locations.</p>
       <div class="scroll"><table>
-        <thead><tr><th>Forecast</th><th>Fully covered</th><th>Set aside / day</th><th>Shortfall / day</th><th>Unused / day</th></tr></thead>
+        <thead><tr><th>Forecast</th><th>Fully covered</th><th>Set aside / day</th><th>Shortfall / day</th><th>Unused / day</th><th>Cost / day</th></tr></thead>
         <tbody id="policyRows"></tbody>
       </table></div>
     </section>
     <section class="card">
       <h2 id="locations"></h2>
       <div class="scroll"><table>
-        <thead><tr><th>Location</th><th>Days covered</th><th>Set aside / day</th><th>Shortfall / day</th><th>Unused / day</th></tr></thead>
+        <thead><tr><th>Location</th><th>Days covered</th><th>Set aside / day</th><th>Shortfall / day</th><th>Unused / day</th><th>Cost / day</th></tr></thead>
         <tbody id="siteRows"></tbody>
       </table></div>
       <p class="note">Scenario only. A shortfall means recorded withdrawals exceeded the simulated cash amount. Opening balances, delivery costs, capacity and unfulfilled requests are unknown.</p>

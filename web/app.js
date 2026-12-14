@@ -195,18 +195,20 @@ function matrix() {
   el("weekNote").textContent = "Oldest to newest · Select a week to inspect its midpoint. Each colour spans 10 percentage points of WAPE, ending at 50% or more. Grey means zero volume. The right column covers the selected period.";
 }
 
-function allocations(m, t) {
-  const fraction = Number(el("buffer").value) / 100;
-  const targets = models[m][t].map(([,mid,high]) => mid + (high - mid) * fraction);
+const RULE = 1.3;  // rule-of-thumb incumbent: trailing 28-day mean plus 30%
+const ratio = () => Math.max(1, Number(el("ratio").value) || 1);
+function allocations(m, t, fraction = Number(el("buffer").value) / 100) {
+  const targets = m === "rule" ? run.trailing[t].map(x => x * RULE)
+    : models[m][t].map(([,mid,high]) => mid + (high - mid) * fraction);
   const total = targets.reduce((a,b)=>a+b,0);
   return el("cap").checked && total > run.budget[t]
     ? targets.map(x => x * run.budget[t] / total) : targets;
 }
 
-function plan(m, indices, daily = null) {
+function plan(m, indices, daily = null, fraction = undefined) {
   let full = 0, total = 0, short = 0, unused = 0;
   for (let t = start; t < T; t++) {
-    const targets = daily ? daily[t] : allocations(m, t);
+    const targets = daily ? daily[t] : allocations(m, t, fraction);
     for (const i of indices) {
       const target = targets[i];
       const delta = target - actual[t][i];
@@ -217,7 +219,9 @@ function plan(m, indices, daily = null) {
     }
   }
   const days = T - start;
-  return {full, rate: full/(days*indices.length), total: total/days, short:short/days, unused:unused/days};
+  // Cost in units of one idle unit held for a day; a short unit costs ratio() times that.
+  return {full, rate: full/(days*indices.length), total: total/days, short:short/days, unused:unused/days,
+          cost: (short * ratio() + unused) / days};
 }
 
 function planner() {
@@ -225,16 +229,24 @@ function planner() {
   // Allocate once per day, sharing targets across the network and site rows.
   const daily = dates.map((_,t) => t < start ? null : allocations(model, t));
   const p = plan(model, network, daily);
+  // Sweep the buffer for this model over the same weeks. In-sample by construction.
+  const sweep = Array.from({length: 21}, (_, j) => [j * 5, plan(model, network, null, j / 20).cost]);
+  const [bestBuffer, bestCost] = sweep.reduce((a, b) => b[1] < a[1] ? b : a);
+  const q = ratio() / (ratio() + 1);
+  el("ratioNote").textContent = `Critical ratio ${(q * 100).toFixed(1)}%: holding one more unit pays off while P(demand > target) exceeds ${(100 - q * 100).toFixed(1)}%.`;
   el("planStats").innerHTML =
     kpi("Fully covered", percent(p.rate), `${p.full} ATM-days covered`) +
     kpi("Set aside / day", amount(p.total), "All sites combined") +
     kpi("Shortfall / day", amount(p.short), "Below observed amount") +
-    kpi("Unused / day", amount(p.unused), "Above observed amount");
-  const row = s => `<td>${amount(s.total)}</td><td>${amount(s.short)}</td><td>${amount(s.unused)}</td>`;
+    kpi("Unused / day", amount(p.unused), "Above observed amount") +
+    kpi("Cost / day", amount(p.cost), `Idle-unit equivalents at ${ratio()}× shortfall cost`) +
+    kpi("Lowest-cost buffer", bestBuffer + "%", `${amount(bestCost)} / day on these same weeks (in-sample)`);
+  const row = s => `<td>${amount(s.total)}</td><td>${amount(s.short)}</td><td>${amount(s.unused)}</td><td>${amount(s.cost)}</td>`;
+  const rule = plan("rule", network);
   el("policyRows").innerHTML = keys.map(k => {
     const s = k === model ? p : plan(k, network);
     return `<tr class="${k===model?"active":""}"><td><button data-model="${k}" aria-pressed="${k===model}">${titles[k]}</button></td><td>${percent(s.rate)}</td>${row(s)}</tr>`;
-  }).join("");
+  }).join("") + `<tr class="rule"><td>28-day mean + 30% <small>(rule of thumb, no forecast)</small></td><td>${percent(rule.rate)}</td>${row(rule)}</tr>`;
   el("locations").textContent = titles[model] + " by location";
   el("siteRows").innerHTML = network.map(i => {
     const s = plan(model, [i], daily);
@@ -356,6 +368,7 @@ el("chart").onkeydown = event => {
 el("adjust").onchange = event => { adjusted = event.target.checked; review(); };
 el("buffer").oninput = planner;
 el("cap").onchange = planner;
+el("ratio").oninput = planner;
 el("site").onchange = event => {
   site = +event.target.value;
   firstSite = Math.floor(site / pageSize) * pageSize;

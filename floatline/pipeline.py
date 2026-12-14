@@ -56,12 +56,16 @@ def backtest(panel: Panel, out: Path) -> tuple[dict, dict]:
     # A shared cash ceiling must be known before seeing the day's withdrawals.
     totals = values[-TEST - 28:-1].sum(axis=1)
     cap = np.lib.stride_tricks.sliding_window_view(totals, 28).mean(axis=1)
+    # Rule-of-thumb incumbent: each ATM's mean over the 28 days before the target day.
+    trailing = np.lib.stride_tricks.sliding_window_view(
+        values[-TEST - 28:-1], 28, axis=0).mean(axis=-1)
     # One date-major array per model. The UI can recompute all slices offline.
     data = {
         "summary": summary,
         "dates": [d.isoformat() for d in days[-TEST:]],
         "actual": values[-TEST:].tolist(),
         "budget": cap.tolist(),
+        "trailing": trailing.tolist(),
         "models": {k: v.tolist() for k, v in bands.items()},
         "raw": {k: v[-TEST:, :, ::2].tolist() for k, v in raw.items()},
     }
