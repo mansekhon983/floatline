@@ -42,10 +42,11 @@ svg.append(f'''<text x="32" y="379" font-size="12" fill="#536b73">Millions of so
 <text x="814" y="65" font-weight="bold" font-size="22">Network error</text>
 <text x="814" y="92" fill="#536b73" font-size="14">WAPE across {len(meta["sites"])} ATMs · lower is better</text>''')
 best = max(row["adjusted"]["wape"] for row in meta["scores"].values())
-for i, (key, label) in enumerate([("neural", "Quantile network"), ("weekday", "8-week median"), ("lag7", "Last week")]):
+winner = min(meta["scores"], key=lambda k: meta["scores"][k]["adjusted"]["wape"])
+for i, (key, label) in enumerate([("neural", "Quantile network"), ("gbm", "Gradient boosting"), ("weekday", "8-week median"), ("lag7", "Last week")]):
     value = meta["scores"][key]["adjusted"]["wape"]
-    top = 146 + 72*i
-    color = "#007863" if not i else "#94aeb4"
+    top = 140 + 56*i
+    color = "#007863" if key == winner else "#94aeb4"
     svg.append(f'''<text x="814" y="{top}" font-size="15">{label}</text>
 <text x="1084" y="{top}" font-weight="bold" text-anchor="end" font-size="16">{value:.2%}</text>
 <rect x="814" y="{top+14}" width="270" height="10" rx="4" fill="#e2ecea"/>

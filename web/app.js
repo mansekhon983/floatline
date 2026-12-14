@@ -6,7 +6,7 @@ const studies = [primary, ...(primary.benchmarks || [])];
 const pageSize = 12;
 let run, meta, dates, actual, models, raw, sites, network, names, T, datasetKey;
 let firstSite = 0;
-const titles = {neural: "Quantile network", weekday: "8-week median", lag7: "Last week"};
+const titles = {neural: "Quantile network", gbm: "Gradient boosting", weekday: "8-week median", lag7: "Last week"};
 const sources = {tehran: "Tehran · Historical data", synthetic: "Synthetic benchmark", custom: "Custom panel"};
 const keys = Object.keys(titles);
 let model = "neural", page = "review", start = 0, site = 0, day = 0;
@@ -267,6 +267,7 @@ function method() {
       return `<tr><td>${titles[k]}</td><td>${percent(q.wape)}</td><td>${percent(s.last_28_days.wape)}</td><td>${percent(s.raw.coverage)}</td><td>${percent(q.coverage)}</td><td>${amount(q.width)}</td></tr>`;
     }).join("")}</tbody></table></div>
     <p>${gains.ci95 ? `WAPE difference (8-week median minus network) was ${pp(gains.wape_gain)} percentage points. The paired 95% bootstrap interval was ${pp(gains.ci95[0])} to ${pp(gains.ci95[1])} points, resampling 7-day blocks across all ATMs together. Demand shifts weaken the stationarity assumption, so treat this interval as descriptive.` : "WAPE is undefined for a period with zero volume."}</p>
+    ${meta.neural_vs.gbm && meta.neural_vs.gbm.ci95 ? `<p>Gradient boosting sees the same 28 inputs, training days and validation window as the network, with one booster per quantile. Its WAPE minus the network's was ${pp(-meta.neural_vs.gbm.wape_gain)} points (95% interval ${pp(-meta.neural_vs.gbm.ci95[1])} to ${pp(-meta.neural_vs.gbm.ci95[0])}). An interval that spans zero means the learners are statistically tied and the gain over the median comes from the inputs.</p>` : ""}
     <p>The eight-week baseline uses empirical weekday quantiles. Last week repeats a single value seven days later. Its raw interval has zero width.</p>`;
 }
 

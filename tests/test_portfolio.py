@@ -16,7 +16,7 @@ def replay(sites, source, digest, first, last):
                    last=str(last), test_start=test[0], test_days=TEST, test_site_days=TEST * n,
                    training_days_including_lookback_and_validation=(last - first).days + 1 - TEST - CALIBRATION,
                    calibration_days=CALIBRATION)
-    names = ("neural", "weekday", "lag7")
+    names = ("neural", "gbm", "weekday", "lag7")
     return dict(summary=summary, dates=test, actual=[[2] * n] * TEST, budget=[n] * TEST,
                 models={key: [[[1, 2, 3]] * n] * TEST for key in names},
                 raw={key: [[[1, 3]] * n] * TEST for key in names})

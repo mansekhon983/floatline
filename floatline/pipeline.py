@@ -6,8 +6,10 @@ from datetime import timedelta
 from pathlib import Path
 
 import numpy as np
+import sklearn
 import torch
 
+from . import gbm
 from .data import Panel
 from .evaluation import CALIBRATION, TEST, calibrate, evaluate
 from .neural import fit_predict, predict_next
@@ -24,8 +26,10 @@ def backtest(panel: Panel, out: Path) -> tuple[dict, dict]:
     out.mkdir(parents=True, exist_ok=True)
     checkpoint = out / "weights.pt"
     model, fit = fit_predict(values, days, start, checkpoint=checkpoint)
+    boosted, boosted_fit = gbm.fit_predict(values, days, start)
     raw = {
         "neural": model,
+        "gbm": boosted,
         "weekday": weekday_quantiles(values, start),
         "lag7": np.repeat(values[start - 7:-7, :, None], 3, axis=2),
     }
@@ -38,8 +42,9 @@ def backtest(panel: Panel, out: Path) -> tuple[dict, dict]:
         "calibration_start": days[start].isoformat(), "calibration_days": CALIBRATION,
         "test_start": days[-TEST].isoformat(), "test_days": TEST,
         "test_site_days": TEST * len(sites), "zero_observations": int((values == 0).sum()),
-        "fit": fit, "scores": scores, "neural_vs": gains,
-        "versions": {"numpy": np.__version__, "torch": str(torch.__version__)},
+        "fit": fit, "gbm_fit": boosted_fit, "scores": scores, "neural_vs": gains,
+        "versions": {"numpy": np.__version__, "torch": str(torch.__version__),
+                     "scikit-learn": sklearn.__version__},
     }
     # Separate the portable report from the local weights and the training contract.
     contract = {

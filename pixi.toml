@@ -27,6 +27,7 @@ extra-index-urls = ["https://download.pytorch.org/whl/cpu"]
 [pypi-dependencies]
 numpy = { version = "==2.5.5", index = "https://pypi.org/simple" }
 torch = { version = "==2.15.0+cpu", index = "https://download.pytorch.org/whl/cpu" }
+scikit-learn = "==1.10.0"
 
 [activation.env]
 OMP_NUM_THREADS = "1"   # keeps training bit-for-bit reproducible across runs

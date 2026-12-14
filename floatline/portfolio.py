@@ -51,7 +51,7 @@ def _read_run(path: Path, report: dict | None = None) -> dict:
     check(data["actual"], (TEST, len(sites)))
     check(data["budget"], (TEST,))
     for key, width in (("models", 3), ("raw", 2)):
-        if set(data[key]) != {"neural", "weekday", "lag7"}:
+        if set(data[key]) != {"neural", "gbm", "weekday", "lag7"}:
             raise ValueError(f"Missing or unexpected {key} in {path}")
         for values in data[key].values():
             check(values, (TEST, len(sites), width))
