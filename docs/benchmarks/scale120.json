@@ -1,0 +1,18 @@
+{
+  "days": 730,
+  "atms": 120,
+  "seed": 42,
+  "audit": {
+    "rows": 15611444,
+    "accepted": 15310001,
+    "invalid": 88497,
+    "duplicates": 151584,
+    "conflicts": 61362
+  },
+  "daily_sha256": "ac761703c934bf8cbe41583b5920edad575c1a8f4d3ead55de62b85a278dd09e",
+  "generate_seconds": 8.851,
+  "etl_seconds": 54.265,
+  "rows_per_second": 287689,
+  "python": "3.14.4",
+  "sqlite": "3.46.1"
+}

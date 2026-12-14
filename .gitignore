@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.py[co]
+*.so
+*.sqlite*
+*.pt
+build/
+data/*.csv
+.pytest_cache/
+.local.mk
