@@ -1,18 +1,19 @@
 # Floatline
 
-**How much cash should an ATM have tomorrow, and how often will that amount fall short?** Floatline forecasts withdrawals one day ahead, then replays the consequences of different cash buffers. It pairs a small PyTorch model with a SQL pipeline, a C++ baseline and an interactive report that runs offline.
+**How much cash should an ATM have tomorrow, and how often will that amount fall short?** Floatline forecasts withdrawals one day ahead, then replays the consequences of different cash buffers. A PyTorch model reduced weighted error from **32.12% to 27.19%** on published withdrawals. A separate SQL benchmark processed **15.6 million simulated events**. Both experiments run in the same offline dashboard.
 
-**[Open the historical demo](demo/index.html)** · [Recorded metrics](demo/results.json) · [Evaluation design](docs/evaluation.md)
+**[Open the combined demo](demo/index.html)** · [Recorded metrics](demo/results.json) · [Evaluation design](docs/evaluation.md)
 
-Download the HTML file and open it in a browser. On GitHub, use **Download raw file**. The report includes its data and needs no server or packages.
+Download the HTML file and open it in a browser. On GitHub, use **Download raw file**. The report includes its data and needs no server or packages. The **Dataset** menu switches between three historical ATMs and two simulated networks of 12 and 120 ATMs. Each has separate training, calibration, testing and CSV exports.
 
 ![A residential ATM's forecasts and observed withdrawals over 26 weeks, with network WAPE of 27.19%, 32.12% and 37.33% for the neural, median and weekly models](demo/figure.svg)
 
 ## A one-minute experiment
 
-1. Pick **Business** in the location menu. Switch between **Last week** and **Quantile network**. The line chart shows one ATM. The numbers above it summarize all locations.
+1. Start with **Historical · 3 ATMs** and pick **Business** in the location menu. Switch between **Last week** and **Quantile network**. The line chart shows one ATM. The numbers above it summarize all locations.
 2. Turn rolling calibration off and on. The interval changes while the median stays fixed. Select **4 weeks** to see how the models responded when withdrawals dropped.
 3. In **Cash planner**, set the buffer to 50%. Turn on the daily cash cap and watch the trade-off between unused cash and shortfalls. Export the daily decisions to CSV.
+4. Select **Synthetic · 120 ATMs**. Expand **View SQLite audit** to trace 15,611,444 raw events to 87,600 daily totals. Return to **Forecasts** and choose any of the 120 machines. The model and period settings carry over.
 
 ## Historical results
 
@@ -28,6 +29,17 @@ M denotes millions of source units. WAPE divides total absolute error by total w
 
 The network reduced WAPE by **4.93 percentage points** against the stronger baseline. A paired seven-day block bootstrap gave a descriptive 95% interval of 2.00–7.87 points. The most important limitation showed up in the final four weeks. Average withdrawals nearly halved and network WAPE rose from 24.46% in the first 22 weeks to **56.71%**. [Inspect the breakdown and assumptions](docs/evaluation.md).
 
+## Synthetic scale tests
+
+The SQL experiment starts with event IDs, dates, machine IDs and amounts. The generator injects malformed values, repeated events and contradictory records. The pipeline accounts for every row and checks the output against totals computed before corruption. Each network trains a separate model using the same code as the historical study.
+
+| Simulated machines | Input events | Accepted | Daily totals | Held-out ATM-days | Neural WAPE |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 12 | 1,576,370 | 1,545,932 | 8,760 | 2,184 | 13.70% |
+| 120 | 15,611,444 | 15,310,001 | 87,600 | 21,840 | 12.50% |
+
+The generator imposes weekday and payday patterns. Model accuracy on these simulations tells us how the implementation handles those assumptions. Use the historical study to judge performance on observed withdrawals.
+
 ## Reproduce
 
 Use Python 3.11+ on Linux. CPU is sufficient. The first historical run downloads the public source CSV and checks its normalized SHA-256. The synthetic path works offline once the dependencies are installed.
@@ -41,7 +53,9 @@ make predict
 make test
 ```
 
-The experiment writes `build/tehran/index.html`, `predictions.csv`, `results.json`, `weights.pt`, `contract.json` and `next.json`. The saved checkpoint can score the day following an updated history without retraining. The bundled replay ends in 2020. Its next date is a historical example.
+The historical experiment writes `build/tehran/index.html`, `replay.json`, `predictions.csv`, `results.json`, `weights.pt`, `contract.json` and `next.json`. The saved checkpoint can score the day following an updated history without retraining. The historical replay ends in 2020. Its next date is a historical example.
+
+To rebuild the **combined report**, run `make portfolio`. This executes all three experiments and writes `build/portfolio/index.html`, `results.json` and `figure.svg`. Allow about 2 GB of temporary and output storage. For completed individual runs, use `python -m floatline.portfolio --build build --out build/portfolio` to assemble the dashboard without retraining. The assembler checks site identities, dates, source hashes, forecast dimensions and audit counts before combining them.
 
 | Task | Command |
 | --- | --- |

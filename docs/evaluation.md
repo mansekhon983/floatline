@@ -6,7 +6,7 @@ The [study](https://doi.org/10.1007/s42979-021-01000-0) reports withdrawals at t
 
 [The importer](../floatline/data.py) removes the redundant mean, maps the three columns to ATM1–ATM3 and keeps the original numeric strings. It verifies the normalized file against SHA-256 `2a5448a760b475a7996329f75c5d436cfd7d333baabec35fda523c2707b29102`. The 3,285 observations include 77 recorded zeros. No new values were imputed. Source preparation before publication cannot be reconstructed from the file alone. Any corrections or imputations already present upstream remain a limitation.
 
-The training CSV is fetched separately. The historical demo contains the test observations, model estimates and evaluation metadata. Amounts remain in source units. No currency conversion, Canadian data or customer identifiers are involved. This evaluation uses a new forecasting protocol and should not be compared directly with the paper’s reported scores.
+The training CSV is fetched separately. The historical view of the combined demo contains the test observations, model estimates and evaluation metadata. Amounts remain in source units. No currency conversion, Canadian data or customer identifiers are involved. This evaluation uses a new forecasting protocol and should not be compared directly with the paper’s reported scores.
 
 ## Time boundaries
 
@@ -61,8 +61,14 @@ For a target `a` and recorded withdrawal `y`, shortfall is `max(y−a, 0)` and u
 
 These are retrospective scenarios with a daily reset. Recorded withdrawals may already be limited by cash on hand. No balances, denominations, delivery routes, failed transactions or service costs are recorded. The replay cannot identify actual stockouts, dollar savings or an optimal refill schedule. The original data owner would need to supply those fields and validate the policy prospectively.
 
+## Separate scale experiments
+
+The demo opens on the historical study. Each **Synthetic** option uses its own seeded event generator run and matching [SQLite audit](etl.md). These panels begin January 1, 2022 and end December 31, 2023. The final 182 days begin July 3, 2023. Their networks train independently. Neither synthetic run contributes any observations, parameters or calibration scores to the historical network.
+
+The 12-ATM and 120-ATM runs yield 2,184 and 21,840 held-out predictions per model respectively. The combined [results file](../demo/results.json) separates the studies under `historical`, `synthetic12` and `synthetic120`. CSV exports carry a dataset column for every row. The historical export uses the source identifier `tehran`. The initial cap for each synthetic run uses that network’s own 28 days before the test.
+
 ## Reproduction and checks
 
-`make native test` checks the reference implementation, C++ parity, input validation, missing days, duplicates, order constraints, seed stability, future perturbations, the cap’s information boundary and saved checkpoint replay at three dates. `make run` refreshes the output in `build/tehran`. The [browser smoke test](../scripts/browser_check.py) compares each dashboard model and calibration setting with the Python results and exercises controls and CSV export at phone and desktop widths.
+`make native test` checks the reference implementation, C++ parity, input validation, missing days, duplicates, order constraints, seed stability, future perturbations, the cap’s information boundary and saved checkpoint replay at three dates. `make run` refreshes the output in `build/tehran`. `make portfolio` rebuilds the combined HTML from all three experiments. The [browser smoke test](../scripts/browser_check.py) compares each dashboard model and calibration setting with the Python results and exercises controls and CSV export at phone and desktop widths.
 
 For the method behind the interval correction, see [Romano, Patterson and Candès, Conformalized Quantile Regression](https://arxiv.org/abs/1905.03222). The time-ordered rolling window and median clipping are choices in this project.
