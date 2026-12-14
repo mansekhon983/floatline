@@ -1,0 +1,28 @@
+name: Forecast and dashboard checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt playwright
+      - name: Test compiled and portable implementations
+        run: make native test
+      - name: Run a fresh synthetic experiment
+        run: make synthetic
+      - name: Exercise the saved demo and the fresh run
+        run: |
+          python -m playwright install --with-deps chromium
+          python scripts/browser_check.py demo/index.html build/synthetic/index.html

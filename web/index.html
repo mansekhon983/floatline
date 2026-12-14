@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Floatline · ATM demand</title>
+<meta name="description" content="Replay ATM forecasts, compare models and test cash buffers on historical withdrawals.">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header><div class="wrap mast">
+  <div class="brand">
+    <svg width="34" height="33" viewBox="0 0 34 33" aria-hidden="true">
+      <path fill="#92f0c9" d="M1 22 14 3h19l-5 7H17L8 22zM1 32l12-17h12l-5 7h-4L9 32z"/>
+    </svg>Floatline
+  </div>
+  <nav aria-label="Sections">
+    <button data-page="review" aria-pressed="true">Forecasts</button>
+    <button data-page="planner" aria-pressed="false">Cash planner</button>
+    <button data-page="method" aria-pressed="false">Method</button>
+  </nav>
+  <button id="export" class="export">
+    <svg viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 1v10M5 7l4 4 4-4M2 11v5h14v-5"/></svg>Export CSV
+  </button>
+</div></header>
+<main class="wrap">
+  <div class="heading">
+    <div><div id="source" class="eyebrow"></div>
+      <h1 id="title">Withdrawal forecasts</h1>
+      <p id="dates"></p>
+    </div>
+    <div class="segments" id="ranges" aria-label="Evaluation period" role="group">
+      <button data-days="28">4 weeks</button>
+      <button data-days="56">8 weeks</button>
+      <button data-days="182" aria-pressed="true">All 26 weeks</button>
+    </div>
+  </div>
+  <noscript>This report needs JavaScript enabled to draw charts from the embedded results.</noscript>
+  <section id="review" aria-label="Forecast performance">
+    <div id="kpis" class="card kpis"></div>
+    <div class="columns">
+      <section class="card plot">
+        <div class="row"><h2>Daily withdrawals</h2>
+          <select id="site" aria-label="ATM location"></select>
+        </div>
+        <div class="legend">
+          <span><i></i>Observed</span><span><i class="mint"></i>Median forecast</span>
+          <span><i class="shade"></i><span id="legendBand">80% target band</span></span><span><i class="dot"></i>Outside</span>
+        </div>
+        <div id="chart" role="slider" aria-label="Daily inspection. Use arrow keys to change the date." tabindex="0" aria-valuemin="1"></div>
+        <div id="cursor" class="cursor"></div>
+      </section>
+      <aside class="card compare">
+        <h2>Compare models</h2>
+        <p>Network WAPE · lower is better</p>
+        <div id="choices"></div>
+        <div class="switch">
+          <label for="adjust">Rolling calibration</label><input type="checkbox" role="switch" id="adjust" checked>
+        </div>
+        <p id="coverageNote"></p>
+      </aside>
+    </div>
+    <section class="card matrix">
+      <div class="row"><h2>Weekly error by location</h2><span class="key">Low <i></i> High</span></div>
+      <div id="heatmap"></div>
+      <p id="weekNote"></p>
+      <div class="observation" id="shift"></div>
+    </section>
+  </section>
+  <section id="planner" hidden>
+    <div class="card controls">
+      <div>
+        <h2>Choose a buffer</h2>
+        <p>Start each ATM at the median, then add a share of the gap to its upper forecast. Each day starts fresh. When the network exceeds the optional cap, all allocations shrink proportionally.</p>
+      </div>
+      <div>
+        <label for="buffer">Buffer <output id="bufferLabel" for="buffer"></output></label>
+        <input id="buffer" type="range" min="0" max="100" step="5" value="50">
+        <div class="row"><small>Median</small><small>Upper bound</small></div>
+        <div class="switch cap"><label for="cap">Cap daily cash at the prior 28-day average</label>
+          <input type="checkbox" role="switch" id="cap">
+        </div>
+      </div>
+    </div>
+    <div class="card kpis" id="planStats"></div>
+    <section class="card">
+      <h2>Trade-offs across models</h2>
+      <p>Each row uses the same buffer percentage and calibrated intervals. Select a model to inspect its locations.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Forecast</th><th>Fully covered</th><th>Set aside / day</th><th>Shortfall / day</th><th>Unused / day</th></tr></thead>
+        <tbody id="policyRows"></tbody>
+      </table></div>
+    </section>
+    <section class="card">
+      <h2 id="locations"></h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Location</th><th>Days covered</th><th>Set aside / day</th><th>Shortfall / day</th><th>Unused / day</th></tr></thead>
+        <tbody id="siteRows"></tbody>
+      </table></div>
+      <p class="note">Scenario only. A shortfall means recorded withdrawals exceeded the simulated cash amount. Opening balances, delivery costs, capacity and unfulfilled requests are unknown.</p>
+    </section>
+  </section>
+  <section id="method" hidden>
+    <div class="card" id="study"></div>
+    <div class="card" id="results"></div>
+    <div class="card">
+      <h2>What to watch for</h2>
+      <p>Records describe cash dispensed. A zero may reflect no withdrawals, a closure or an empty machine. There is no reliable label for unmet demand. Changes in spending or availability can break a weekly pattern.</p>
+      <p>WAPE divides total absolute error by total withdrawals. It gives more weight to busier ATMs. Inspect each site as well as the pooled score. An 80% interval is a target, with no guarantee under changing demand.</p>
+      <p>All amounts use the source scale. M means millions of source units. The planner replays a simple policy on historical outcomes. It makes no estimate of profit or customer impact.</p>
+    </div>
+  </section>
+  <footer><span>Floatline &nbsp; / &nbsp; One-day forecasts</span><span id="foot"></span></footer>
+</main>
+<script id="run" type="application/json">/*DATA*/</script>
+<script>/*APP*/</script>
+</body>
+</html>
