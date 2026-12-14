@@ -99,3 +99,7 @@ Daily CSVs use the header `date,atm,amount`. Supply one finite, nonnegative tota
 - **Related work.** [Ten similar public projects](docs/related-work.md) and what Floatline adopted from them.
 
 The event workload and the native timing workload are separate simulations. Neither contributes observations to the historical evaluation.
+
+## License and data
+
+Code is released under the [MIT License](LICENSE). Datasets keep their own terms. The Tehran panel comes from the [study authors' repository](https://github.com/af551515/Forecasting_ATM_Cash_Demand) ([paper](https://doi.org/10.1007/s42979-021-01000-0)). NN5 is from the [Monash Time Series Forecasting Archive](https://doi.org/10.5281/zenodo.4656110) under CC BY 4.0 (Crone, 2008). Both are downloaded at run time, and the saved demo includes only their test-period values for display.
