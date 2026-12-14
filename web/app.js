@@ -254,6 +254,19 @@ function planner() {
   }).join("");
 }
 
+function monitorHtml() {
+  const m = meta.monitor, imp = meta.importance;
+  if (!m || !imp) return "";
+  const test = m.alarms.filter(a => a.period === "test");
+  const list = test.length ? test.map(a => `${when(a.date)} (${a.direction})`).join(", ") : "none";
+  return `<h3>Monitoring after deployment</h3>
+    <p>A two-sided CUSUM tracks the network-wide signed error of the median once each day's withdrawals are known. Its reference mean and spread come from the calibration period only (k = ${m.k}, h = ${m.h}). Test alarms: ${list}. Calibration-period alarms: ${m.alarms.length - test.length}. An alarm is a prompt to review the model, not an automatic retrain.</p>
+    <h3>What the network relies on</h3>
+    <div class="scroll"><table><thead><tr><th>Input group (shuffled together)</th><th>Inputs</th><th>Test WAPE increase</th></tr></thead>
+    <tbody>${imp.map(r => `<tr><td>${r.group}</td><td>${r.inputs}</td><td>+${(r.wape_increase * 100).toFixed(2)} pts</td></tr>`).join("")}</tbody></table></div>
+    <p>Permutation importance: each group is shuffled across test ATM-days ten times while the others stay fixed. It measures reliance, not causal effect.</p>`;
+}
+
 function method() {
   const f = meta.fit;
   const counts = [f.lookback + f.train_days, f.validation_days, meta.calibration_days, meta.test_days];
@@ -280,6 +293,7 @@ function method() {
     }).join("")}</tbody></table></div>
     <p>${gains.ci95 ? `WAPE difference (8-week median minus network) was ${pp(gains.wape_gain)} percentage points. The paired 95% bootstrap interval was ${pp(gains.ci95[0])} to ${pp(gains.ci95[1])} points, resampling 7-day blocks across all ATMs together. Demand shifts weaken the stationarity assumption, so treat this interval as descriptive.` : "WAPE is undefined for a period with zero volume."}</p>
     ${meta.neural_vs.gbm && meta.neural_vs.gbm.ci95 ? `<p>Gradient boosting sees the same 28 inputs, training days and validation window as the network, with one booster per quantile. Its WAPE minus the network's was ${pp(-meta.neural_vs.gbm.wape_gain)} points (95% interval ${pp(-meta.neural_vs.gbm.ci95[1])} to ${pp(-meta.neural_vs.gbm.ci95[0])}). An interval that spans zero means the learners are statistically tied and the gain over the median comes from the inputs.</p>` : ""}
+    ${monitorHtml()}
     <p>The eight-week baseline uses empirical weekday quantiles. Last week repeats a single value seven days later. Its raw interval has zero width.</p>`;
 }
 

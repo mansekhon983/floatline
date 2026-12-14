@@ -11,6 +11,7 @@ import torch
 
 from . import gbm
 from .data import Panel
+from .monitor import bias_alarm, permutation_importance
 from .evaluation import CALIBRATION, TEST, calibrate, evaluate
 from .neural import fit_predict, predict_next
 from .seasonal import weekday_quantiles
@@ -34,6 +35,8 @@ def backtest(panel: Panel, out: Path) -> tuple[dict, dict]:
         "lag7": np.repeat(values[start - 7:-7, :, None], 3, axis=2),
     }
     bands, scores, gains = evaluate(values[start:], raw)
+    monitor = bias_alarm(values[start:], model[..., 1], days[start:])
+    importance = permutation_importance(checkpoint, values, days, len(values) - TEST)
     summary = {
         "source": panel.source, "sha256": panel.digest, "sites": sites,
         "first": days[0].isoformat(), "last": days[-1].isoformat(),
@@ -43,6 +46,7 @@ def backtest(panel: Panel, out: Path) -> tuple[dict, dict]:
         "test_start": days[-TEST].isoformat(), "test_days": TEST,
         "test_site_days": TEST * len(sites), "zero_observations": int((values == 0).sum()),
         "fit": fit, "gbm_fit": boosted_fit, "scores": scores, "neural_vs": gains,
+        "monitor": monitor, "importance": importance,
         "versions": {"numpy": np.__version__, "torch": str(torch.__version__),
                      "scikit-learn": sklearn.__version__},
     }
