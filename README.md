@@ -2,16 +2,22 @@
 
 **How much cash should an ATM have tomorrow, and how often will that amount fall short?** Floatline forecasts withdrawals one day ahead, then replays the consequences of different cash buffers. It pairs a small PyTorch model with a SQL pipeline, a C++ baseline and an interactive report that runs offline.
 
-**[Open the historical demo](demo/index.html)** · [Recorded metrics](demo/results.json) · [Evaluation design](docs/evaluation.md)
+**[Open the synthetic demo](demo/index.html)** · [Recorded metrics](demo/results.json) · [Evaluation design](docs/evaluation.md)
 
 Download the HTML file and open it in a browser. On GitHub, use **Download raw file**. The report includes its data and needs no server or packages.
 
-![A residential ATM's forecasts and observed withdrawals over 26 weeks, with network WAPE of 27.19%, 32.12% and 37.33% for the neural, median and weekly models](demo/figure.svg)
+![Synthetic ATM replay and model comparison on a 12-machine network](demo/figure.svg)
+
+## From transactions to forecasts
+
+This demo uses **synthetic events**. Run `make synthetic` to generate the panel, validate the ETL and train the models. SQLite processed 1,576,370 event rows across 12 ATMs. The aggregated totals matched the generator for all 8,760 machine-days. The held-out replay has 2,184 ATM-days. The neural model achieved 13.70% WAPE versus 14.93% for the eight-week weekday median and 20.92% for last week.
+
+The separate historical study below tests a much smaller, more volatile panel. Its [metrics](docs/benchmarks/historical.json) are independent of this simulation.
 
 ## A one-minute experiment
 
-1. Pick **Business** in the location menu. Switch between **Last week** and **Quantile network**. The line chart shows one ATM. The numbers above it summarize all locations.
-2. Turn rolling calibration off and on. The interval changes while the median stays fixed. Select **4 weeks** to see how the models responded when withdrawals dropped.
+1. Pick **A02** in the location menu. Switch between **Last week** and **Quantile network**. The line chart shows one ATM. The numbers above it summarize all locations.
+2. Turn rolling calibration off and on. The interval changes while the median stays fixed. Select **4 weeks** to inspect a shorter period.
 3. In **Cash planner**, set the buffer to 50%. Turn on the daily cash cap and watch the trade-off between unused cash and shortfalls. Export the daily decisions to CSV.
 
 ## Historical results
